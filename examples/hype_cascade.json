@@ -1,0 +1,12 @@
+{
+  "_comment": "Illustrative inputs, not an observed account. Two HYPE-collateral accounts just above the 82.5% partial threshold, against a backstop holding the 12,051 HYPE measured before the 14 Nov 2026 cascade (verify_fills.py).",
+  "asset": "HYPE",
+  "price": 60.0,
+  "backstop_inventory_tokens": 12051,
+  "accounts": [
+    {"name": "A", "collateral": 40000, "debt": 2020000},
+    {"name": "B", "collateral": 40000, "debt": 2100000}
+  ],
+  "params": {},
+  "steps": 400
+}

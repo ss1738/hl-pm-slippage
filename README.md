@@ -132,6 +132,34 @@ behaviour the docs do not state is a `Params` field. Defaults reproduce the docu
 (`validate_replay.py` drives it with real fills). Simulator outputs are illustrations of the stated assumptions, not measurements and not
 predictions; the model is validated only for the inventory path and the slippage formula, as in the replay table.
 
+## Running the simulator (`simulate_cli.py`)
+
+    python3 simulate_cli.py examples/hype_cascade.json                       # the worked example
+    python3 simulate_cli.py examples/hype_cascade.json --half-life measured  # 116.3 min instead of the documented 10 min
+    python3 simulate_cli.py my_state.json --all-ticks --json
+
+The input is a JSON file: `asset` (`HYPE` or `BTC`), `price` (USD), `backstop_inventory_tokens`, `accounts` (`name`, `collateral` in tokens, `debt` in USDC),
+and optionally `steps` and `params` (any `Params` field above except `external_price`). `examples/hype_cascade.json` holds two illustrative HYPE accounts
+just above the 82.50% partial threshold, against the 12,051 HYPE the backstop held before the 14 Nov cascade. They are not observed accounts. The output is the
+simulator's takeover path (tick, time, oracle price, account, partial or full, tokens seized, slippage, backstop inventory in USD), then a summary
+(slippage range, peak and final backstop inventory, bad debt, per-account results) and a footer that labels each part by its basis. The entry point only loads
+inputs, calls `simulate_pool` and prints; it adds no modelling, and invalid input exits with status 2 and a message.
+
+What each part of the output rests on:
+
+| Output | Basis |
+|---|---|
+| Slippage on each takeover, saturated 11.55% (HYPE) and 16.50% (BTC), thresholds, width | Documented formula. Matched to 609 real HYPE partial fills (the Measured table), so it holds for partial takeovers, including its saturated cap |
+| 20% chunk per takeover, shrinking by 0.800 between consecutive takeovers | "20% intervals" is documented; the 0.800 ratio is measured (100.0% of 199 pairs); reading it as 20% of the remaining collateral is inferred |
+| Backstop inventory path | The inventory and slippage rules were replayed on 619 real takeovers (Replay validation). With the documented 600 s half-life the replay is wrong; `--half-life measured` uses the 116.3 min fitted on one liquidation-free window |
+| Full-takeover trigger | Documented in the FAQ, not tested against fills |
+| Everything else: one takeover per account per 3 s tick, account order within a tick, full-takeover pricing (the partial formula by default), the oracle equal to the input price | Assumptions or parameters. Observed gaps between one user's chunks had a median of 672 s, and the observed full takeovers were all 0.01 HYPE |
+
+What it shows: given the stated assumptions, how fast the backstop inventory builds, how the documented formula's slippage ramps toward its cap as that inventory
+approaches the width, and when an account stops being liquidatable. What it does not show: real account behaviour (starting positions and debt are not in the public fills),
+timing between a given user's takeovers, other users' flows or price moves, full-takeover pricing for positions above dust, bad-debt handling, or any prediction. Its account-level path is not
+validated against observed liquidations.
+
 ## Limitations and open questions
 
 * **One cascade.** The measured table, the replay and the 116-minute fit all come from 14-15 Nov 2026 (about 7 hours), mostly HYPE. Other regimes, assets and later parameter changes are untested. The effective half-life may differ in other regimes.
@@ -151,7 +179,7 @@ Exchange candles endpoint (read-only, no keys). The API rate-limits, and `verify
 
 Individually (use plain `python3`, not `-I`, so local modules import):
 
-    python3 -m unittest -v            # 20 tests: documented numbers, pool, configurable rules, feedback, replay
+    python3 -m unittest -v            # 30 tests: 20 for the simulator (documented numbers, pool, rules, feedback, replay) and 10 for simulate_cli.py
     python3 pm_slippage.py            # thresholds, saturated slippage, single-account and two-account illustrations
     python3 verify_fills.py           # the "Measured" table
     python3 validate_replay.py        # the "Replay validation" table
@@ -164,7 +192,10 @@ If the API stops serving the fills, the numbers cannot be reproduced.
 ## Files
 
 * `pm_slippage.py`: documented math, `Account`/`Params`, `simulate_pool`, `simulate`, `replay_events`.
+* `simulate_cli.py`: command-line entry point for the simulator (see "Running the simulator").
+* `examples/hype_cascade.json`: the example input.
 * `test_pm_slippage.py`: 20 tests.
+* `test_simulate_cli.py`: 10 tests of the entry point.
 * `verify_fills.py`: the measured table, plus the shared helpers (`pull`, `rebuild_balance`, `balance_mismatches`, `unwind_fit`).
 * `validate_replay.py`: replay validation.
 * `oracle_divergence.py`: spot-versus-external check and window scan.
