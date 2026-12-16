@@ -1,0 +1,2 @@
+# Standard library only. Python 3.10 or newer (tested on 3.15).
+# Run: python3 -m unittest   |   python3 pm_slippage.py   |   python3 verify_fills.py   (plain python3: -I would drop the local modules from the import path)
