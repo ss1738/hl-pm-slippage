@@ -2,7 +2,7 @@
 
 Run 2026-12-16 with the scripts named in each section, against the Hyperliquid public `/info` API (`userFillsByTime` for
 `0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb`), Coinbase public candles, the Portfolio Margin docs and the official Portfolio Margin FAQ.
-This file gives the status of every claim; the README has the full tables.
+This file gives the status of every claim; METHOD.md has the full tables.
 
 ## Correction to earlier results
 

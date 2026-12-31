@@ -1,7 +1,7 @@
 """Hyperliquid Portfolio Margin borrow-liquidation slippage: documented math plus a parametric tick model.
 
-Sections are labelled DOCUMENTED (stated in the Portfolio Margin docs), MEASURED (reproduced by
-verify_fills.py from public 0xbbb fills) or ASSUMPTION (a free parameter; nothing here claims it holds).
+Comments say where each rule comes from: documented (stated in the Portfolio Margin docs), measured (reproduced by
+verify_fills.py from public 0xbbb fills) or assumption (a free parameter; nothing here claims it holds).
 Docs: https://hyperliquid.gitbook.io/hyperliquid-docs/trading/portfolio-margin
 FAQ:  https://hyperliquid.gitbook.io/hyperliquid-docs/support/faq/portfolio-margin  (partial borrow liquidation every 3 seconds;
       partial threshold collateral_value * (LTV + (1 - LTV) * 1/2); full threshold collateral_value * (LTV + (1 - LTV) * 2/3))
@@ -11,7 +11,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional
 
-# ---- DOCUMENTED -----------------------------------------------------------------
+# ---- From the docs -----------------------------------------------------------------
 LTV = {"HYPE": 0.65, "BTC": 0.50}
 WIDTH_USDC = {"HYPE": 3_000_000, "BTC": 300_000}
 SLIPPAGE_FLOOR = 0.01
@@ -31,7 +31,7 @@ def saturated_slippage(ltv: float) -> float:
     return slippage(ltv, 1.0, 1.0)
 
 
-# ---- DOCUMENTED in the FAQ ------------------------------------------------------------
+# ---- From the FAQ ------------------------------------------------------------
 def full_takeover_ltv(ltv: float) -> float:
     """Full borrow liquidation threshold, collateral_value * (LTV + (1 - LTV) * 2/3) = (LTV + 2) / 3 of collateral value
     (FAQ). Documented, but not checked against fills: the observed full takeovers were all 0.01 HYPE."""
@@ -71,30 +71,30 @@ class Account:
 @dataclass
 class Params:
     asset: str = "HYPE"
-    # Partial-liquidation chunk. DOCUMENTED: "20% intervals". INFERRED from fills: consecutive chunks shrank by 0.800
+    # Partial-liquidation chunk. The docs say "20% intervals". In the fills, consecutive chunks shrank by 0.800
     # (100% of 199 pairs within 0.01), which fits "fraction_of_remaining"; "fraction_of_original" is the alternative reading.
     # The per-tick amount rule itself is not documented.
     chunk_rule: str = "fraction_of_remaining"
     chunk_frac: float = 0.20
-    # tick_s: DOCUMENTED (FAQ): partial borrow liquidation 'occurs every 3 seconds, repeatedly'. NOT observed as a steady per-user
-    # cadence: gaps between one user's chunks were min 3 s, median 672 s. cooldown_ticks is an ASSUMPTION (1 = eligible every tick).
+    # tick_s: from the FAQ, partial borrow liquidation 'occurs every 3 seconds, repeatedly'. Not observed as a steady per-user
+    # cadence: gaps between one user's chunks were min 3 s, median 672 s. cooldown_ticks is an assumption (1 = eligible every tick).
     tick_s: float = 3.0
     cooldown_ticks: int = 1
-    # DOCUMENTED half-life of the unwind (600 s). The observed unwind in one window was slower; keep it a parameter.
+    # Documented half-life of the unwind (600 s). The observed unwind in one window was slower; keep it a parameter.
     half_life_s: float = 600.0
-    # Full takeover. full_trigger defaults to (LTV + 2) / 3, DOCUMENTED in the FAQ; set a float to override or float("inf") to
-    # disable. full_discount is an ASSUMPTION: None applies the partial formula. The 16 observed full takeovers were all 0.01 HYPE
+    # Full takeover. full_trigger defaults to (LTV + 2) / 3, from the FAQ; set a float to override or float("inf") to
+    # disable. full_discount is an assumption: None applies the partial formula. The 16 observed full takeovers were all 0.01 HYPE
     # and priced 0.1701 to 0.1750 below mark; the rule is unknown and may describe dust only.
     full_trigger: Optional[float] = None
     full_discount: Optional[float] = None
-    # Inventory feedback (ASSUMPTION, off by default). Selling d USD of inventory widens a spot-vs-external gap by
+    # Inventory feedback (an assumption, off by default). Selling d USD of inventory widens a spot-vs-external gap by
     # spot_impact_per_usd * d; the gap decays with spot_recovery_half_life_s (None = no recovery). The oracle follows spot
     # by oracle_pass_through (0 = oracle ignores the gap, 1 = oracle equals spot). The measured evidence on whether spot
-    # drives the oracle is mixed and thin (see README.md); nothing here claims a value.
+    # drives the oracle is mixed and thin (see METHOD.md); nothing here claims a value.
     spot_impact_per_usd: float = 0.0
     spot_recovery_half_life_s: Optional[float] = None
     oracle_pass_through: float = 0.0
-    external_price: Optional[Callable[[float], float]] = None   # ASSUMPTION: exogenous price path, constant if None
+    external_price: Optional[Callable[[float], float]] = None   # assumed: exogenous price path, constant if None
 
 
 def simulate_pool(accounts: List[Account], price: float, inventory: float, p: Params = Params(), steps: int = 400,

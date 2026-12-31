@@ -4,7 +4,7 @@ Usage:  python3 simulate_cli.py examples/hype_cascade.json [--half-life document
 
 Input is a JSON file: asset, price (USD), backstop_inventory_tokens, accounts [{name, collateral (tokens), debt (USDC)}],
 optional params (any Params field of pm_slippage.py except external_price) and steps. Nothing here adds modelling: this file only
-loads inputs, calls simulate_pool, and labels each output by its evidential basis. See README.md, section "Running the simulator".
+loads inputs, calls simulate_pool, and labels each output by its evidential basis. See METHOD.md, section "Running the simulator".
 """
 import argparse
 import dataclasses
@@ -108,13 +108,13 @@ def render(state, trace, summary, start, p, all_ticks=False):
         L.append(f"         NOTE: stopped at the step limit ({state['steps']}), not because the accounts became healthy")
     L.append("")
     L.append("basis of each part of this output")
-    L.append("  DOCUMENTED + VERIFIED: slippage per takeover = documented formula, matched to 609 real HYPE partial fills (README, 'Measured'); thresholds and width")
-    L.append("  DOCUMENTED, NOT TESTED: full-takeover threshold (FAQ); backstop unwind half-life 600 s (contradicted by the measured 116 min, below)")
-    L.append("  MEASURED (one window, 14-15 Nov 2026): chunk ratio 0.800 between consecutive partial takeovers, which the 20% chunk rule reproduces; "
+    L.append("  Documented and checked: slippage per takeover = documented formula, matched to 609 real HYPE partial fills (METHOD.md, 'Measured'); thresholds and width")
+    L.append("  Documented, not tested: full-takeover threshold (FAQ); backstop unwind half-life 600 s (contradicted by the measured 116 min, below)")
+    L.append("  Measured (one window, 14-15 Nov 2026): chunk ratio 0.800 between consecutive partial takeovers, which the 20% chunk rule reproduces; "
              "effective unwind half-life 116.3 min (use --half-life measured)")
-    L.append("  ASSUMED: each account is eligible every tick (observed per-user gaps: median 672 s), account order within a tick, full-takeover pricing "
+    L.append("  Assumed: each account is eligible every tick (observed per-user gaps: median 672 s), account order within a tick, full-takeover pricing "
              "(observed ones were all 0.01 HYPE), the oracle equals the input price (no spot feedback)")
-    L.append("  NOT MODELLED: real account state, other users' flows, price moves, bad-debt allocation. This is an illustration of the stated assumptions, not a prediction.")
+    L.append("  Not modelled: real account state, other users' flows, price moves, bad-debt allocation. This is an illustration of the stated assumptions, not a prediction.")
     return "\n".join(L)
 
 

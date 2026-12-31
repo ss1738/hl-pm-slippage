@@ -6,7 +6,7 @@ Usage: python3 oracle_divergence.py                         all default windows
 (read-only public APIs, standard library only)
 
 Definitions, all approximations:
-  oracle   = `liquidation.markPx` of a 0xbbb borrow-liquidation fill. INFERRED to be the oracle price used in the slippage
+  oracle   = `liquidation.markPx` of a 0xbbb borrow-liquidation fill. Assumed to be the oracle price used in the slippage
              formula (the formula matched fill prices exactly with it). Not confirmed to equal borrow_oracle_price.
   spot     = price of the backstop's own HYPE sells nearest in time (within 4 s). These are taker sells at the bid and include
              the backstop's own impact, so this is a depressed-by-selling spot price, not a mid.

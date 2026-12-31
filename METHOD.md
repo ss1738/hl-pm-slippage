@@ -1,4 +1,4 @@
-# Portfolio Margin borrow-liquidation slippage
+# Method and full results
 
 A check of Hyperliquid's documented Portfolio Margin slippage rule against the backstop liquidator's (`0xbbb...b`) public fills,
 plus a parametric simulation, a replay of real takeovers through it, and a check on which prices the oracle follows. The repository
@@ -83,7 +83,7 @@ Proxies, all approximations, and why each is weak:
 * **oracle** = `markPx` of a liquidation fill. Inferred, not confirmed, to be the oracle price used in the formula, and not confirmed to equal `borrow_oracle_price`.
 * **spot** = the backstop's own bid-side sell price nearest in time (within 4 s). It includes the backstop's own impact and is not a mid.
 * **external** = Coinbase HYPE-USD one-minute [low, high], a third-party spot stand-in for the CEX perpetual mids the docs name. "Inside the range" is a weak criterion
-  (a one-minute range can be wide, INFERRED) and a one-minute candle cannot resolve a fast move inside the minute.
+  (a one-minute range can be wide) and a one-minute candle cannot resolve a fast move inside the minute.
 * The historical borrow oracle and perp oracle are not served, so the documented median of three inputs cannot be tested.
 
 Window search: `python3 oracle_divergence.py scan 2026-11-01T00:00 2026-12-16T12:00`. The public history of `0xbbb...b` begins 2026-11-14 18:42:09 UTC. Days with the most
@@ -118,15 +118,15 @@ behaviour the docs do not state is a `Params` field. Defaults reproduce the docu
 
 | Parameter | Default | Status |
 |---|---|---|
-| `chunk_rule`, `chunk_frac` | `fraction_of_remaining`, 0.20 | "20% intervals" is DOCUMENTED. The remaining-collateral reading is INFERRED from the 0.800 ratio. `fraction_of_original` is the alternative. The per-tick amount rule is not documented |
-| `tick_s` | 3.0 s | DOCUMENTED in the FAQ ("every 3 seconds"). Not observed as a steady per-user cadence (median gap 672 s) |
-| `cooldown_ticks` | 1 | ASSUMPTION. 1 makes every account eligible each tick |
-| `half_life_s` | 600 s | DOCUMENTED value. The observed unwind in one window was slower, so treat it as free |
-| `full_trigger` | `(LTV + 2) / 3` | DOCUMENTED in the FAQ, not tested against fills. Set a float to override or `float("inf")` to disable |
-| `full_discount` | `None` (partial formula) | ASSUMPTION. The 16 observed full takeovers (all 0.01 HYPE) priced 0.1701 to 0.1750 below mark; the rule is unknown |
-| `spot_impact_per_usd`, `spot_recovery_half_life_s` | 0, `None` | ASSUMPTION. Each USD of inventory sold widens a spot-vs-external gap by this fraction, with optional recovery |
-| `oracle_pass_through` | 0.0 | ASSUMPTION. 0 means the oracle ignores the gap, 1 means it equals spot. The measured evidence is mixed and thin; no value is claimed |
-| `external_price` | constant | ASSUMPTION. Exogenous price path as a function of time in seconds |
+| `chunk_rule`, `chunk_frac` | `fraction_of_remaining`, 0.20 | "20% intervals" is documented. The remaining-collateral reading is inferred from the 0.800 ratio. `fraction_of_original` is the alternative. The per-tick amount rule is not documented |
+| `tick_s` | 3.0 s | From the FAQ ("every 3 seconds"). Not observed as a steady per-user cadence (median gap 672 s) |
+| `cooldown_ticks` | 1 | Assumed. 1 makes every account eligible each tick |
+| `half_life_s` | 600 s | Documented value. The observed unwind in one window was slower, so treat it as free |
+| `full_trigger` | `(LTV + 2) / 3` | From the FAQ, not tested against fills. Set a float to override or `float("inf")` to disable |
+| `full_discount` | `None` (partial formula) | Assumed. The 16 observed full takeovers (all 0.01 HYPE) priced 0.1701 to 0.1750 below mark; the rule is unknown |
+| `spot_impact_per_usd`, `spot_recovery_half_life_s` | 0, `None` | Assumed. Each USD of inventory sold widens a spot-vs-external gap by this fraction, with optional recovery |
+| `oracle_pass_through` | 0.0 | Assumed. 0 means the oracle ignores the gap, 1 means it equals spot. The measured evidence is mixed and thin; no value is claimed |
+| `external_price` | constant | Assumed. Exogenous price path as a function of time in seconds |
 
 `replay_events(events, inventory0, Params)` is the validation mode: it replays observed takeovers through the same inventory and slippage rules
 (`validate_replay.py` drives it with real fills). Simulator outputs are illustrations of the stated assumptions, not measurements and not
@@ -179,7 +179,7 @@ Exchange candles endpoint (read-only, no keys). The API rate-limits, and `verify
 
 Individually (use plain `python3`, not `-I`, so local modules import):
 
-    python3 -m unittest -v            # 30 tests: 20 for the simulator (documented numbers, pool, rules, feedback, replay) and 10 for simulate_cli.py
+    python3 -m unittest -v            # 33 tests: 20 for the simulator, 10 for simulate_cli.py and 3 for the paging in pull()
     python3 pm_slippage.py            # thresholds, saturated slippage, single-account and two-account illustrations
     python3 verify_fills.py           # the "Measured" table
     python3 validate_replay.py        # the "Replay validation" table
@@ -196,6 +196,7 @@ If the API stops serving the fills, the numbers cannot be reproduced.
 * `examples/hype_cascade.json`: the example input.
 * `test_pm_slippage.py`: 20 tests.
 * `test_simulate_cli.py`: 10 tests of the entry point.
+* `test_pull.py`: 3 tests of the paging, including fills that share a page-boundary timestamp.
 * `verify_fills.py`: the measured table, plus the shared helpers (`pull`, `rebuild_balance`, `balance_mismatches`, `unwind_fit`).
 * `validate_replay.py`: replay validation.
 * `oracle_divergence.py`: spot-versus-external check and window scan.

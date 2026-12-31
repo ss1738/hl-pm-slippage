@@ -54,7 +54,7 @@ class TestEntryPoint(unittest.TestCase):
     def test_render_labels_every_basis(self):
         s = state()
         out = cli.render(s, *cli.run(s))
-        for tag in ("DOCUMENTED + VERIFIED", "DOCUMENTED, NOT TESTED", "MEASURED", "ASSUMED", "NOT MODELLED"):
+        for tag in ("Documented and checked", "Documented, not tested", "Measured", "Assumed", "Not modelled"):
             self.assertIn(tag, out)
         self.assertNotIn("\u2014", out)
 

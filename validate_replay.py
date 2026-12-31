@@ -9,7 +9,7 @@ against the balance rebuilt from the backstop's own sells.
 
 What this cannot test: account health, starting positions (not in the fills), the chunk rule, or how takeovers arise.
 The replay window ends where the longest liquidation-free window begins, so the half-life fitted on that later window is
-tested out of sample. Observed balances are rebuilt from `startPosition` of sells, so they carry the reconstruction caveats in README.md.
+tested out of sample. Observed balances are rebuilt from `startPosition` of sells, so they carry the reconstruction caveats in METHOD.md.
 """
 import statistics as st, sys
 import pm_slippage as m
